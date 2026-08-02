@@ -1,14 +1,17 @@
 /**
  * UIRenderer class for 寶貝升級計劃 (Baby Upgrade) PWA.
- * Renders dashboard, kids/tasks/rewards management, history, and modals.
+ * Design system: one primary color (sage green), two neutrals (white / off-white),
+ * one soft accent, Lucide line icons only (no emoji), consistent 16px radius
+ * and a single subtle shadow. Renders dashboard, kids/tasks/rewards
+ * management, history, and modals.
  */
-
-import { themeFor, KID_COLOR_KEYS } from './theme.js';
-
-const AVATAR_OPTIONS = ['👦', '👧', '👶', '🦸‍♂️', '🦸‍♀️', '🐻', '🐱', '🦊', '🐼', '🦁'];
 
 function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function getInitial(name) {
+    return (name || '?').trim().charAt(0).toUpperCase() || '?';
 }
 
 /** Resize + compress an uploaded photo client-side so it stays tiny in the synced document. */
@@ -40,6 +43,15 @@ function compressImageFile(file, maxDim = 200, quality = 0.75) {
     });
 }
 
+// Shared style tokens (kept in one place so every card/button/input matches).
+const CARD = 'bg-white rounded-2xl border border-[#E5E8E3] shadow-soft';
+const INPUT = 'w-full px-4 py-3 rounded-2xl border border-[#E5E8E3] focus:outline-none focus:ring-2 focus:ring-[#7BA67A] focus:border-[#7BA67A] text-[#2B322C] text-sm';
+const LABEL = 'block text-sm font-medium text-[#767F76] mb-1.5';
+const BTN_PRIMARY = 'bg-[#7BA67A] hover:bg-[#6F8E6D] text-white font-medium transition active:scale-[0.98]';
+const BTN_SECONDARY = 'bg-white border border-[#7BA67A] text-[#6F8E6D] hover:bg-[#F1F6F0] font-medium transition active:scale-[0.98]';
+const BTN_GHOST = 'bg-[#F1F4F0] hover:bg-[#E5E8E3] text-[#767F76] font-medium transition';
+const ICON_BTN = 'text-[#A8AFA6] hover:text-[#6F8E6D] hover:bg-[#F1F4F0] p-2.5 rounded-xl transition';
+
 export class UIRenderer {
     constructor() {
         this.dashboardView = document.getElementById('dashboard-view');
@@ -64,8 +76,8 @@ export class UIRenderer {
         });
         document.querySelectorAll('.nav-item').forEach(item => {
             const active = item.dataset.target === viewName;
-            item.classList.toggle('text-[#7FA688]', active);
-            item.classList.toggle('text-slate-400', !active);
+            item.classList.toggle('text-[#6F8E6D]', active);
+            item.classList.toggle('text-[#A8AFA6]', !active);
         });
     }
 
@@ -77,68 +89,46 @@ export class UIRenderer {
         const tasks = data.tasks || [];
         const rewards = data.rewards || [];
 
+        const todayKey = new Date().toDateString();
+        const todayTaskCount = (data.history || []).filter(h => h.type === 'task' && new Date(h.timestamp).toDateString() === todayKey).length;
+
         let html = `
-            <div class="space-y-5">
-                <div class="rounded-3xl relative overflow-hidden bg-[#EAF3E7] border border-[#D9E9D5]">
-                    <svg class="absolute top-3 right-4 w-14 h-14 text-[#CBE0C6]" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
-                        <circle cx="50" cy="50" r="16"/>
-                        <line x1="50" y1="6" x2="50" y2="20"/>
-                        <line x1="50" y1="80" x2="50" y2="94"/>
-                        <line x1="6" y1="50" x2="20" y2="50"/>
-                        <line x1="80" y1="50" x2="94" y2="50"/>
-                        <line x1="19" y1="19" x2="29" y2="29"/>
-                        <line x1="71" y1="71" x2="81" y2="81"/>
-                        <line x1="81" y1="19" x2="71" y2="29"/>
-                        <line x1="29" y1="71" x2="19" y2="81"/>
-                    </svg>
-                    <svg class="absolute top-5 left-4 w-12 h-8 text-white/70" viewBox="0 0 60 34" fill="currentColor">
-                        <ellipse cx="18" cy="20" rx="14" ry="10"/>
-                        <ellipse cx="34" cy="14" rx="16" ry="12"/>
-                        <ellipse cx="46" cy="22" rx="12" ry="9"/>
-                    </svg>
-                    <svg class="absolute bottom-0 left-0 w-full h-8 text-[#DCEAD7]" viewBox="0 0 400 32" preserveAspectRatio="none" fill="currentColor">
-                        <path d="M0,32 L0,18 Q60,2 130,14 T260,10 T400,16 L400,32 Z"/>
-                    </svg>
-                    <div class="relative p-6 flex items-center justify-between">
-                        <div>
-                            <h1 class="font-display text-2xl font-semibold text-[#3F5A46]">哈囉！ 🌿</h1>
-                            <p class="text-[#5C7F65] text-sm mt-1">完成任務就能拿星星、換獎勵！</p>
-                        </div>
-                        <div class="bg-white/70 p-3.5 rounded-full text-3xl shadow-sm">🏆</div>
-                    </div>
+            <div class="space-y-6">
+                <div class="${CARD} p-6">
+                    <h1 class="text-lg font-semibold text-[#2B322C]">歡迎回來</h1>
+                    <p class="text-sm text-[#767F76] mt-1">${todayTaskCount > 0 ? `今天已完成 ${todayTaskCount} 個任務` : '今天還沒有任務紀錄'}</p>
                 </div>
 
                 <div>
-                    <h2 class="font-display text-lg font-semibold text-[#3A4A3F] mb-3 flex items-center gap-2">
-                        👨‍👩‍👧‍👦 小朋友星星存摺
-                    </h2>
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-base font-semibold text-[#2B322C]">小朋友</h2>
+                    </div>
         `;
 
         if (children.length === 0) {
-            html += this._emptyState('還沒有加入小朋友，點右上角「新增小孩」開始吧！');
+            html += this._emptyState('還沒有加入小朋友，點右上角「新增小孩」開始吧');
         } else {
             html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">`;
             children.forEach(child => {
-                const t = themeFor(child.color);
                 html += `
-                    <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition flex flex-col justify-between">
-                        <div class="flex items-center gap-4">
-                            ${this._avatar(child, 'w-16 h-16', 'text-4xl', t)}
+                    <div class="${CARD} p-5 flex flex-col gap-4">
+                        <div class="flex items-center gap-3">
+                            ${this._avatar(child, 'w-12 h-12', 'text-base')}
                             <div class="flex-1 min-w-0">
-                                <h3 class="font-bold text-slate-800 text-lg truncate">${escapeHtml(child.name)}</h3>
-                                <div class="flex items-center gap-1.5 text-amber-500 font-extrabold text-lg mt-0.5">
-                                    <span>⭐</span><span>${child.stars}</span>
+                                <h3 class="font-medium text-[#2B322C] truncate">${escapeHtml(child.name)}</h3>
+                                <div class="flex items-center gap-1 text-sm text-[#767F76] mt-0.5" data-star-value="${child.id}">
+                                    <i data-lucide="star" class="w-3.5 h-3.5"></i><span>${child.stars}</span>
                                 </div>
                             </div>
                         </div>
-                        <div class="mt-4 pt-3 border-t border-slate-100 flex gap-2">
+                        <div class="flex gap-2">
                             <button onclick="window.dispatchEvent(new CustomEvent('open-award-modal', { detail: '${child.id}' }))"
-                                class="flex-1 ${t.solid} text-white py-2.5 px-3 rounded-full font-bold text-sm flex items-center justify-center gap-1.5 shadow-sm shadow-black/5 transition active:scale-95">
-                                ⭐ 星星獎勵
+                                class="flex-1 ${BTN_PRIMARY} py-2.5 px-3 rounded-2xl text-sm flex items-center justify-center gap-1.5">
+                                <i data-lucide="star" class="w-4 h-4"></i> 星星獎勵
                             </button>
                             <button onclick="window.dispatchEvent(new CustomEvent('open-redeem-modal', { detail: '${child.id}' }))"
-                                class="flex-1 bg-white border ${t.border} ${t.text} py-2.5 px-3 rounded-full font-bold text-sm flex items-center justify-center gap-1.5 transition active:scale-95">
-                                －⭐ 兌換
+                                class="flex-1 ${BTN_SECONDARY} py-2.5 px-3 rounded-2xl text-sm flex items-center justify-center gap-1.5">
+                                <i data-lucide="gift" class="w-4 h-4"></i> 兌換
                             </button>
                         </div>
                     </div>
@@ -149,27 +139,23 @@ export class UIRenderer {
 
         html += `
                 </div>
-                <div class="flex items-center justify-center gap-8 py-2">
-                    <div class="flex flex-col items-center gap-2">
-                        <div class="w-16 h-16 rounded-full bg-[#DCEEF3] text-[#3F7E8F] flex items-center justify-center text-2xl shadow-sm">📋</div>
-                        <div class="text-center">
-                            <p class="text-lg font-extrabold text-slate-800 leading-none">${tasks.length}</p>
-                            <p class="text-[11px] text-slate-400 font-semibold mt-1">任務</p>
-                        </div>
+                <div class="${CARD} p-5 flex items-center justify-around">
+                    <div class="flex items-center gap-2 text-[#2B322C]">
+                        <i data-lucide="list-checks" class="w-4 h-4 text-[#767F76]"></i>
+                        <span class="font-medium">${tasks.length}</span>
+                        <span class="text-sm text-[#767F76]">任務</span>
                     </div>
-                    <div class="flex flex-col items-center gap-2">
-                        <div class="w-16 h-16 rounded-full bg-[#EAE3F5] text-[#7E67A3] flex items-center justify-center text-2xl shadow-sm">🎁</div>
-                        <div class="text-center">
-                            <p class="text-lg font-extrabold text-slate-800 leading-none">${rewards.length}</p>
-                            <p class="text-[11px] text-slate-400 font-semibold mt-1">獎勵</p>
-                        </div>
+                    <div class="w-px h-5 bg-[#E5E8E3]"></div>
+                    <div class="flex items-center gap-2 text-[#2B322C]">
+                        <i data-lucide="gift" class="w-4 h-4 text-[#767F76]"></i>
+                        <span class="font-medium">${rewards.length}</span>
+                        <span class="text-sm text-[#767F76]">獎勵</span>
                     </div>
-                    <div class="flex flex-col items-center gap-2">
-                        <div class="w-16 h-16 rounded-full bg-[#FBF3C7] text-[#A6862B] flex items-center justify-center text-2xl shadow-sm">👨‍👩‍👧‍👦</div>
-                        <div class="text-center">
-                            <p class="text-lg font-extrabold text-slate-800 leading-none">${children.length}</p>
-                            <p class="text-[11px] text-slate-400 font-semibold mt-1">小孩</p>
-                        </div>
+                    <div class="w-px h-5 bg-[#E5E8E3]"></div>
+                    <div class="flex items-center gap-2 text-[#2B322C]">
+                        <i data-lucide="users" class="w-4 h-4 text-[#767F76]"></i>
+                        <span class="font-medium">${children.length}</span>
+                        <span class="text-sm text-[#767F76]">小孩</span>
                     </div>
                 </div>
             </div>
@@ -180,34 +166,36 @@ export class UIRenderer {
     }
 
     _emptyState(msg) {
-        return `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 border border-dashed border-[#D9E9D5]">
-            <div class="text-4xl mb-2">🌱</div>
-            <p>${msg}</p>
+        return `<div class="${CARD} p-10 text-center text-[#767F76]">
+            <i data-lucide="sprout" class="w-6 h-6 mx-auto mb-2 text-[#A8AFA6]"></i>
+            <p class="text-sm">${msg}</p>
         </div>`;
     }
 
-    _sectionHeader(emoji, title, sub, addEvent, addLabel) {
+    _sectionHeader(iconName, title, sub, addEvent, addLabel) {
         return `
             <div class="flex items-center justify-between">
                 <div>
-                    <h1 class="font-display text-xl font-semibold text-slate-800">${emoji} ${title}</h1>
-                    <p class="text-slate-400 text-sm">${sub}</p>
+                    <h1 class="text-lg font-semibold text-[#2B322C] flex items-center gap-2">
+                        <i data-lucide="${iconName}" class="w-5 h-5 text-[#767F76]"></i> ${title}
+                    </h1>
+                    <p class="text-sm text-[#767F76] mt-0.5">${sub}</p>
                 </div>
                 <button onclick="window.dispatchEvent(new CustomEvent('${addEvent}'))"
-                    class="bg-[#7FA688] hover:bg-[#6F9678] text-white px-4 py-2.5 rounded-full text-sm font-bold flex items-center gap-1.5 shadow-sm shadow-black/5 transition active:scale-95">
-                    ＋ ${addLabel}
+                    class="${BTN_PRIMARY} px-4 py-2.5 rounded-2xl text-sm flex items-center gap-1.5">
+                    <i data-lucide="plus" class="w-4 h-4"></i> ${addLabel}
                 </button>
             </div>
         `;
     }
 
-    /** Renders a child's avatar box: an uploaded photo if present, otherwise the emoji. */
-    _avatar(child, boxClass, textClass, t) {
-        const frame = `${boxClass} rounded-full shrink-0 ring-4 ${t.ring} ${t.soft}`;
+    /** Renders a child's avatar: an uploaded photo if present, otherwise an initial monogram. */
+    _avatar(child, boxClass, textClass) {
+        const frame = `${boxClass} rounded-full shrink-0 bg-[#DCE8D7] text-[#4A5F49]`;
         if (child.photo) {
             return `<div class="${frame} overflow-hidden"><img src="${child.photo}" alt="" class="w-full h-full object-cover"></div>`;
         }
-        return `<div class="${frame} flex items-center justify-center ${textClass}">${child.avatar || '👦'}</div>`;
+        return `<div class="${frame} flex items-center justify-center font-semibold ${textClass}">${escapeHtml(getInitial(child.name))}</div>`;
     }
 
     // ---------------- Kids management ----------------
@@ -216,31 +204,32 @@ export class UIRenderer {
         const data = state.getData();
         const children = data.children || [];
 
-        let html = `<div class="space-y-5">`;
-        html += this._sectionHeader('👨‍👩‍👧‍👦', '管理小孩', '新增、編輯或移除小孩的個人檔案', 'open-add-child-modal', '新增小孩');
-        html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">`;
+        let html = `<div class="space-y-6">`;
+        html += this._sectionHeader('users', '管理小孩', '新增、編輯或移除小孩的個人檔案', 'open-add-child-modal', '新增小孩');
+        html += `<div class="space-y-3">`;
 
         if (children.length === 0) {
-            html += this._emptyState('還沒有小孩檔案，點「新增小孩」建立第一個吧！');
+            html += this._emptyState('還沒有小孩檔案，點「新增小孩」建立第一個');
         } else {
             children.forEach(child => {
-                const t = themeFor(child.color);
                 html += `
-                    <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex items-center justify-between">
-                        <div class="flex items-center gap-4 min-w-0">
-                            ${this._avatar(child, 'w-14 h-14', 'text-3xl', t)}
+                    <div class="${CARD} p-4 flex items-center justify-between">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${this._avatar(child, 'w-11 h-11', 'text-sm')}
                             <div class="min-w-0">
-                                <h3 class="font-bold text-slate-800 text-lg truncate">${escapeHtml(child.name)}</h3>
-                                <div class="flex items-center gap-1 text-amber-500 font-bold text-sm mt-0.5">⭐ ${child.stars} 顆星</div>
+                                <h3 class="font-medium text-[#2B322C] truncate">${escapeHtml(child.name)}</h3>
+                                <div class="flex items-center gap-1 text-sm text-[#767F76] mt-0.5" data-star-value="${child.id}">
+                                    <i data-lucide="star" class="w-3.5 h-3.5"></i> ${child.stars}
+                                </div>
                             </div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
                             <button onclick='window.dispatchEvent(new CustomEvent("open-edit-child-modal", { detail: ${JSON.stringify(child.id)} }))'
-                                class="text-slate-400 hover:text-sky-500 p-2.5 rounded-xl hover:bg-sky-50 transition" title="編輯資料／星星數"><i data-lucide="pencil" class="w-5 h-5"></i></button>
+                                class="${ICON_BTN}" title="編輯資料／星星數"><i data-lucide="pencil" class="w-[18px] h-[18px]"></i></button>
                             <button onclick='window.dispatchEvent(new CustomEvent("open-deduct-modal", { detail: ${JSON.stringify(child.id)} }))'
-                                class="text-slate-400 hover:text-amber-600 p-2.5 rounded-xl hover:bg-amber-50 transition" title="手動扣星星"><i data-lucide="minus-circle" class="w-5 h-5"></i></button>
+                                class="${ICON_BTN}" title="手動扣星星"><i data-lucide="minus-circle" class="w-[18px] h-[18px]"></i></button>
                             <button onclick='window.dispatchEvent(new CustomEvent("delete-child", { detail: ${JSON.stringify(child.id)} }))'
-                                class="text-slate-400 hover:text-red-500 p-2.5 rounded-xl hover:bg-red-50 transition" title="刪除小孩"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+                                class="text-[#A8AFA6] hover:text-red-500 hover:bg-red-50 p-2.5 rounded-xl transition" title="刪除小孩"><i data-lucide="trash-2" class="w-[18px] h-[18px]"></i></button>
                         </div>
                     </div>
                 `;
@@ -257,28 +246,32 @@ export class UIRenderer {
         const data = state.getData();
         const tasks = data.tasks || [];
 
-        let html = `<div class="space-y-5">`;
-        html += this._sectionHeader('📋', '管理任務', '設定約定事項或每日任務，完成可獲得星星', 'open-add-task-modal', '新增任務');
+        let html = `<div class="space-y-6">`;
+        html += this._sectionHeader('list-checks', '管理任務', '設定約定事項或每日任務，完成可獲得星星', 'open-add-task-modal', '新增任務');
         html += `<div class="space-y-3">`;
 
         if (tasks.length === 0) {
-            html += this._emptyState('還沒有任務，點「新增任務」新增第一個吧！');
+            html += this._emptyState('還沒有任務，點「新增任務」新增第一個');
         } else {
             tasks.forEach(task => {
                 html += `
-                    <div class="bg-white rounded-2xl p-4 border-2 border-slate-100 shadow-sm flex items-center justify-between">
+                    <div class="${CARD} p-4 flex items-center justify-between">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-11 h-11 bg-sky-100 text-sky-600 rounded-2xl flex items-center justify-center text-xl shrink-0">✅</div>
+                            <div class="w-10 h-10 rounded-full bg-[#DCE8D7] text-[#4A5F49] flex items-center justify-center shrink-0">
+                                <i data-lucide="check" class="w-[18px] h-[18px]"></i>
+                            </div>
                             <div class="min-w-0">
-                                <h3 class="font-bold text-slate-800 truncate">${escapeHtml(task.title)}</h3>
-                                <div class="flex items-center gap-1 text-amber-500 font-bold text-xs mt-0.5">⭐ ${task.stars} 顆星</div>
+                                <h3 class="font-medium text-[#2B322C] truncate">${escapeHtml(task.title)}</h3>
+                                <div class="flex items-center gap-1 text-sm text-[#767F76] mt-0.5">
+                                    <i data-lucide="star" class="w-3.5 h-3.5"></i> ${task.stars}
+                                </div>
                             </div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
                             <button onclick='window.dispatchEvent(new CustomEvent("open-edit-task-modal", { detail: ${JSON.stringify(task.id)} }))'
-                                class="text-slate-400 hover:text-sky-500 p-2.5 rounded-xl hover:bg-sky-50 transition"><i data-lucide="pencil" class="w-5 h-5"></i></button>
+                                class="${ICON_BTN}"><i data-lucide="pencil" class="w-[18px] h-[18px]"></i></button>
                             <button onclick='window.dispatchEvent(new CustomEvent("delete-task", { detail: ${JSON.stringify(task.id)} }))'
-                                class="text-slate-400 hover:text-red-500 p-2.5 rounded-xl hover:bg-red-50 transition"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+                                class="text-[#A8AFA6] hover:text-red-500 hover:bg-red-50 p-2.5 rounded-xl transition"><i data-lucide="trash-2" class="w-[18px] h-[18px]"></i></button>
                         </div>
                     </div>
                 `;
@@ -295,28 +288,32 @@ export class UIRenderer {
         const data = state.getData();
         const rewards = data.rewards || [];
 
-        let html = `<div class="space-y-5">`;
-        html += this._sectionHeader('🎁', '獎勵商店', '設定星星可以兌換的獎勵項目', 'open-add-reward-modal', '新增獎勵');
-        html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">`;
+        let html = `<div class="space-y-6">`;
+        html += this._sectionHeader('gift', '獎勵商店', '設定星星可以兌換的獎勵項目', 'open-add-reward-modal', '新增獎勵');
+        html += `<div class="space-y-3">`;
 
         if (rewards.length === 0) {
-            html += this._emptyState('還沒有獎勵項目，點「新增獎勵」新增第一個吧！');
+            html += this._emptyState('還沒有獎勵項目，點「新增獎勵」新增第一個');
         } else {
             rewards.forEach(reward => {
                 html += `
-                    <div class="bg-white rounded-3xl p-5 border-2 border-slate-100 shadow-sm flex items-center justify-between">
-                        <div class="flex items-center gap-4 min-w-0">
-                            <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center text-2xl shrink-0">🎁</div>
+                    <div class="${CARD} p-4 flex items-center justify-between">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-full bg-[#DCE8D7] text-[#4A5F49] flex items-center justify-center shrink-0">
+                                <i data-lucide="gift" class="w-[18px] h-[18px]"></i>
+                            </div>
                             <div class="min-w-0">
-                                <h3 class="font-bold text-slate-800 truncate">${escapeHtml(reward.title)}</h3>
-                                <div class="flex items-center gap-1 text-amber-500 font-bold text-sm mt-0.5">⭐ 需要 ${reward.cost} 顆星</div>
+                                <h3 class="font-medium text-[#2B322C] truncate">${escapeHtml(reward.title)}</h3>
+                                <div class="flex items-center gap-1 text-sm text-[#767F76] mt-0.5">
+                                    <i data-lucide="star" class="w-3.5 h-3.5"></i> 需要 ${reward.cost}
+                                </div>
                             </div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
                             <button onclick='window.dispatchEvent(new CustomEvent("open-edit-reward-modal", { detail: ${JSON.stringify(reward.id)} }))'
-                                class="text-slate-400 hover:text-sky-500 p-2.5 rounded-xl hover:bg-sky-50 transition"><i data-lucide="pencil" class="w-5 h-5"></i></button>
+                                class="${ICON_BTN}"><i data-lucide="pencil" class="w-[18px] h-[18px]"></i></button>
                             <button onclick='window.dispatchEvent(new CustomEvent("delete-reward", { detail: ${JSON.stringify(reward.id)} }))'
-                                class="text-slate-400 hover:text-red-500 p-2.5 rounded-xl hover:bg-red-50 transition"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+                                class="text-[#A8AFA6] hover:text-red-500 hover:bg-red-50 p-2.5 rounded-xl transition"><i data-lucide="trash-2" class="w-[18px] h-[18px]"></i></button>
                         </div>
                     </div>
                 `;
@@ -334,36 +331,42 @@ export class UIRenderer {
         const history = data.history || [];
 
         let html = `
-            <div class="space-y-5">
-                <div><h1 class="font-display text-xl font-semibold text-slate-800">🕒 活動紀錄</h1><p class="text-slate-400 text-sm">星星獲得與兌換的完整記錄</p></div>
+            <div class="space-y-6">
+                <div>
+                    <h1 class="text-lg font-semibold text-[#2B322C] flex items-center gap-2">
+                        <i data-lucide="history" class="w-5 h-5 text-[#767F76]"></i> 活動紀錄
+                    </h1>
+                    <p class="text-sm text-[#767F76] mt-0.5">星星獲得與兌換的完整記錄</p>
+                </div>
                 <div class="space-y-3">
         `;
 
         if (history.length === 0) {
-            html += this._emptyState('目前還沒有任何紀錄。');
+            html += this._emptyState('目前還沒有任何紀錄');
         } else {
             const sorted = [...history].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
             sorted.forEach(item => {
                 const isTask = item.type === 'task';
                 const isDeduct = item.type === 'manual_deduct';
-                const bg = isTask ? 'bg-emerald-100 text-emerald-600' : isDeduct ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-600';
-                const emoji = isTask ? '✅' : isDeduct ? '➖' : '🎁';
-                const amountClass = isTask ? 'text-emerald-600' : isDeduct ? 'text-amber-600' : 'text-rose-500';
+                const iconName = isTask ? 'check' : isDeduct ? 'minus' : 'gift';
+                const amountClass = isTask ? 'text-[#6F8E6D]' : 'text-[#767F76]';
                 const dateStr = new Date(item.timestamp).toLocaleString('zh-TW');
                 html += `
-                    <div class="bg-white rounded-2xl p-4 border-2 border-slate-100 shadow-sm flex items-center justify-between">
+                    <div class="${CARD} p-4 flex items-center justify-between">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 ${bg} rounded-xl flex items-center justify-center text-lg shrink-0">${emoji}</div>
+                            <div class="w-9 h-9 rounded-full bg-[#F1F4F0] text-[#767F76] flex items-center justify-center shrink-0">
+                                <i data-lucide="${iconName}" class="w-4 h-4"></i>
+                            </div>
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="font-bold text-slate-800">${escapeHtml(item.childName)}</span>
-                                    <span class="text-xs text-slate-400">${dateStr}</span>
+                                    <span class="font-medium text-[#2B322C]">${escapeHtml(item.childName)}</span>
+                                    <span class="text-xs text-[#A8AFA6]">${dateStr}</span>
                                 </div>
-                                <p class="text-sm text-slate-500 mt-0.5 truncate">${escapeHtml(item.title)}</p>
+                                <p class="text-sm text-[#767F76] mt-0.5 truncate">${escapeHtml(item.title)}</p>
                             </div>
                         </div>
-                        <div class="font-extrabold ${amountClass} text-sm shrink-0 pl-2">
-                            ${isTask ? '+' : ''}${item.amount} ⭐
+                        <div class="font-medium ${amountClass} text-sm shrink-0 pl-2 flex items-center gap-1">
+                            ${isTask ? '+' : ''}${item.amount} <i data-lucide="star" class="w-3.5 h-3.5"></i>
                         </div>
                     </div>
                 `;
@@ -377,21 +380,19 @@ export class UIRenderer {
     // ---------------- Modals: award / redeem ----------------
     showAwardModal(childId, tasks, childName) {
         if (!this.modalContainer) return;
-        let html = this._modalShell('⭐', `給 ${escapeHtml(childName || '')} 星星獎勵`, 'text-[#5C7F65]');
+        let html = this._modalShell('star', `給 ${escapeHtml(childName || '')} 星星獎勵`);
         if (!tasks || tasks.length === 0) {
-            html += `<p class="text-center text-slate-400 py-6">還沒有任務，請先到「任務」分頁新增。</p>`;
+            html += `<p class="text-center text-[#767F76] text-sm py-6">還沒有任務，請先到「任務」分頁新增</p>`;
         } else {
             tasks.forEach(task => {
                 html += `
                     <button onclick='window.dispatchEvent(new CustomEvent("confirm-award-task", { detail: { childId: ${JSON.stringify(childId)}, taskId: ${JSON.stringify(task.id)} } }))'
-                        class="w-full bg-slate-50 hover:bg-[#EAF3E7] border-2 border-slate-100 hover:border-[#BFDCC4] p-4 rounded-2xl flex items-center justify-between transition text-left group active:scale-[0.98]">
+                        class="w-full bg-[#F8F8F4] hover:bg-[#F1F6F0] border border-[#E5E8E3] hover:border-[#7BA67A] p-4 rounded-2xl flex items-center justify-between transition text-left group active:scale-[0.98]">
                         <div>
-                            <h4 class="font-bold text-slate-800 group-hover:text-[#3F5A46] transition">${escapeHtml(task.title)}</h4>
-                            <p class="text-xs text-amber-500 font-bold mt-0.5">⭐ +${task.stars}</p>
+                            <h4 class="font-medium text-[#2B322C]">${escapeHtml(task.title)}</h4>
+                            <p class="text-sm text-[#767F76] mt-0.5 flex items-center gap-1"><i data-lucide="star" class="w-3.5 h-3.5"></i> +${task.stars}</p>
                         </div>
-                        <div class="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center text-[#7FA688] group-hover:bg-[#7FA688] group-hover:text-white transition">
-                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                        </div>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-[#A8AFA6] group-hover:text-[#6F8E6D] transition"></i>
                     </button>
                 `;
             });
@@ -402,22 +403,22 @@ export class UIRenderer {
 
     showRedeemModal(childId, rewards, childStars) {
         if (!this.modalContainer) return;
-        let html = this._modalShell('－⭐', '兌換獎勵', 'text-[#C08650]');
-        html += `<p class="text-sm text-slate-400 -mt-2 mb-2">目前星星：<span class="font-bold text-amber-500">⭐ ${childStars}</span></p>`;
+        let html = this._modalShell('gift', '兌換獎勵');
+        html += `<p class="text-sm text-[#767F76] -mt-2 mb-2 flex items-center gap-1">目前星星：<span class="font-medium text-[#2B322C] flex items-center gap-1">${childStars} <i data-lucide="star" class="w-3.5 h-3.5"></i></span></p>`;
         if (!rewards || rewards.length === 0) {
-            html += `<p class="text-center text-slate-400 py-6">還沒有獎勵項目，請先到「獎勵」分頁新增。</p>`;
+            html += `<p class="text-center text-[#767F76] text-sm py-6">還沒有獎勵項目，請先到「獎勵」分頁新增</p>`;
         } else {
             rewards.forEach(reward => {
                 const canAfford = childStars >= reward.cost;
                 html += `
-                    <div class="bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl flex items-center justify-between gap-3">
+                    <div class="bg-[#F8F8F4] border border-[#E5E8E3] p-4 rounded-2xl flex items-center justify-between gap-3">
                         <div class="min-w-0">
-                            <h4 class="font-bold text-slate-800 truncate">${escapeHtml(reward.title)}</h4>
-                            <p class="text-xs text-amber-500 font-bold mt-0.5">⭐ 需要 ${reward.cost}</p>
+                            <h4 class="font-medium text-[#2B322C] truncate">${escapeHtml(reward.title)}</h4>
+                            <p class="text-sm text-[#767F76] mt-0.5 flex items-center gap-1"><i data-lucide="star" class="w-3.5 h-3.5"></i> 需要 ${reward.cost}</p>
                         </div>
                         <button ${canAfford ? '' : 'disabled'}
                             onclick='window.dispatchEvent(new CustomEvent("confirm-redeem", { detail: { childId: ${JSON.stringify(childId)}, rewardId: ${JSON.stringify(reward.id)} } }))'
-                            class="${canAfford ? 'bg-[#E7A97A] hover:bg-[#DB9A68] text-white shadow-sm' : 'bg-slate-200 text-slate-400 cursor-not-allowed'} px-4 py-2.5 rounded-full text-sm font-bold transition shrink-0 active:scale-95">
+                            class="${canAfford ? BTN_PRIMARY : 'bg-[#E5E8E3] text-[#A8AFA6] cursor-not-allowed'} px-4 py-2.5 rounded-2xl text-sm shrink-0">
                             ${canAfford ? '兌換' : '星星不夠'}
                         </button>
                     </div>
@@ -433,53 +434,39 @@ export class UIRenderer {
         if (!this.modalContainer) return;
         const isEdit = !!existing;
         const name = isEdit ? existing.name : '';
-        const avatar = isEdit ? existing.avatar : AVATAR_OPTIONS[0];
         let pendingPhoto = isEdit && existing.photo ? existing.photo : null;
 
-        let html = this._modalShell(isEdit ? '✏️' : '👶', isEdit ? '編輯小孩資料' : '新增小孩', 'text-[#7FA688]');
+        let html = this._modalShell(isEdit ? 'pencil' : 'user-plus', isEdit ? '編輯小孩資料' : '新增小孩');
         html += `
             <form id="child-form" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 mb-1.5">照片（選填，會取代下面的表情頭像）</label>
+                    <label class="${LABEL}">照片（選填）</label>
                     <div class="flex items-center gap-3">
-                        <div id="child-photo-preview" class="w-16 h-16 rounded-full overflow-hidden bg-[#EAF3E7] flex items-center justify-center text-3xl shrink-0">
-                            ${pendingPhoto ? `<img src="${pendingPhoto}" class="w-full h-full object-cover">` : avatar}
+                        <div id="child-photo-preview" class="w-14 h-14 rounded-full overflow-hidden bg-[#DCE8D7] text-[#4A5F49] flex items-center justify-center font-semibold shrink-0">
+                            ${pendingPhoto ? `<img src="${pendingPhoto}" class="w-full h-full object-cover">` : escapeHtml(getInitial(name))}
                         </div>
-                        <label class="cursor-pointer bg-[#EAF3E7] hover:bg-[#DCEAD7] text-[#3F5A46] px-4 py-2.5 rounded-full text-sm font-bold transition">
+                        <label class="cursor-pointer ${BTN_GHOST} px-4 py-2.5 rounded-2xl text-sm">
                             選擇照片
                             <input type="file" id="child-photo-input" accept="image/*" capture="environment" class="hidden">
                         </label>
-                        <button type="button" id="child-photo-remove" class="text-slate-400 hover:text-red-500 text-sm font-bold px-2 ${pendingPhoto ? '' : 'hidden'}">移除</button>
+                        <button type="button" id="child-photo-remove" class="text-[#A8AFA6] hover:text-red-500 text-sm px-2 ${pendingPhoto ? '' : 'hidden'}">移除</button>
                     </div>
                 </div>
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 mb-1.5">小孩名字</label>
-                    <input type="text" id="child-name-input" required placeholder="例如：小明" value="${escapeHtml(name)}"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7FA688] focus:border-[#7FA688] text-slate-800 font-medium">
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-slate-600 mb-1.5">表情頭像（沒有照片時顯示）</label>
-                    <div class="flex flex-wrap gap-2 text-2xl">
-                        ${AVATAR_OPTIONS.map(a => `
-                            <label class="cursor-pointer p-2 rounded-full border-2 border-slate-200 hover:border-[#BFDCC4] flex items-center justify-center">
-                                <input type="radio" name="child-avatar" value="${a}" ${a === avatar ? 'checked' : ''} class="sr-only peer">
-                                <span class="peer-checked:scale-125 peer-checked:drop-shadow transition inline-block">${a}</span>
-                            </label>
-                        `).join('')}
-                    </div>
+                    <label class="${LABEL}">小孩名字</label>
+                    <input type="text" id="child-name-input" required placeholder="例如：小明" value="${escapeHtml(name)}" class="${INPUT}">
                 </div>
                 ${isEdit ? `
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 mb-1.5">星星數（可直接修改）</label>
-                    <input type="number" id="child-stars-input" required min="0" step="1" value="${existing.stars}"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7FA688] focus:border-[#7FA688] text-slate-800 font-medium">
-                    <p class="text-xs text-slate-400 mt-1">直接輸入正確的星星總數即可，不需要透過任務或獎勵計算。</p>
+                    <label class="${LABEL}">星星數（可直接修改）</label>
+                    <input type="number" id="child-stars-input" required min="0" step="1" value="${existing.stars}" class="${INPUT}">
+                    <p class="text-xs text-[#A8AFA6] mt-1">直接輸入正確的星星總數即可，不需要透過任務或獎勵計算</p>
                 </div>
                 ` : ''}
                 <div class="flex gap-3 pt-2">
                     <button type="button" onclick="document.getElementById('modal-container').innerHTML = ''"
-                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-full transition">取消</button>
-                    <button type="submit" class="flex-1 bg-[#7FA688] hover:bg-[#6F9678] text-white font-bold py-3 rounded-full shadow-sm shadow-black/5 transition">
+                        class="flex-1 ${BTN_GHOST} py-3 rounded-2xl">取消</button>
+                    <button type="submit" class="flex-1 ${BTN_PRIMARY} py-3 rounded-2xl">
                         ${isEdit ? '儲存變更' : '新增小孩'}
                     </button>
                 </div>
@@ -507,22 +494,20 @@ export class UIRenderer {
         photoRemoveBtn.addEventListener('click', () => {
             pendingPhoto = null;
             photoInput.value = '';
-            const currentAvatar = document.querySelector('input[name="child-avatar"]:checked').value;
-            photoPreview.innerHTML = currentAvatar;
+            photoPreview.innerHTML = escapeHtml(getInitial(document.getElementById('child-name-input').value));
             photoRemoveBtn.classList.add('hidden');
         });
 
         document.getElementById('child-form').addEventListener('submit', (e) => {
             e.preventDefault();
             const newName = document.getElementById('child-name-input').value.trim();
-            const newAvatar = document.querySelector('input[name="child-avatar"]:checked').value;
             const starsInput = document.getElementById('child-stars-input');
             const newStars = starsInput ? parseInt(starsInput.value, 10) : undefined;
             if (!newName) return;
             if (isEdit) {
-                window.dispatchEvent(new CustomEvent('save-edit-child', { detail: { id: existing.id, name: newName, avatar: newAvatar, stars: newStars, photo: pendingPhoto } }));
+                window.dispatchEvent(new CustomEvent('save-edit-child', { detail: { id: existing.id, name: newName, stars: newStars, photo: pendingPhoto } }));
             } else {
-                window.dispatchEvent(new CustomEvent('save-new-child', { detail: { name: newName, avatar: newAvatar, photo: pendingPhoto } }));
+                window.dispatchEvent(new CustomEvent('save-new-child', { detail: { name: newName, photo: pendingPhoto } }));
             }
             this.closeModal();
         });
@@ -532,23 +517,21 @@ export class UIRenderer {
     showTaskForm(existing) {
         if (!this.modalContainer) return;
         const isEdit = !!existing;
-        let html = this._modalShell(isEdit ? '✏️' : '📋', isEdit ? '編輯任務' : '新增任務', 'text-[#3F7E8F]');
+        let html = this._modalShell(isEdit ? 'pencil' : 'list-checks', isEdit ? '編輯任務' : '新增任務');
         html += `
             <form id="task-form" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 mb-1.5">任務內容</label>
-                    <input type="text" id="task-title-input" required placeholder="例如：整理房間" value="${isEdit ? escapeHtml(existing.title) : ''}"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7FB8C9] focus:border-[#7FB8C9] text-slate-800 font-medium">
+                    <label class="${LABEL}">任務內容</label>
+                    <input type="text" id="task-title-input" required placeholder="例如：整理房間" value="${isEdit ? escapeHtml(existing.title) : ''}" class="${INPUT}">
                 </div>
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 mb-1.5">獎勵星星數</label>
-                    <input type="number" id="task-stars-input" required min="1" max="100" value="${isEdit ? existing.stars : 5}"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7FB8C9] focus:border-[#7FB8C9] text-slate-800 font-medium">
+                    <label class="${LABEL}">獎勵星星數</label>
+                    <input type="number" id="task-stars-input" required min="1" max="100" value="${isEdit ? existing.stars : 5}" class="${INPUT}">
                 </div>
                 <div class="flex gap-3 pt-2">
                     <button type="button" onclick="document.getElementById('modal-container').innerHTML = ''"
-                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-full transition">取消</button>
-                    <button type="submit" class="flex-1 bg-[#7FB8C9] hover:bg-[#6BA8BA] text-white font-bold py-3 rounded-full shadow-sm shadow-black/5 transition">
+                        class="flex-1 ${BTN_GHOST} py-3 rounded-2xl">取消</button>
+                    <button type="submit" class="flex-1 ${BTN_PRIMARY} py-3 rounded-2xl">
                         ${isEdit ? '儲存變更' : '新增任務'}
                     </button>
                 </div>
@@ -575,23 +558,21 @@ export class UIRenderer {
     showRewardForm(existing) {
         if (!this.modalContainer) return;
         const isEdit = !!existing;
-        let html = this._modalShell(isEdit ? '✏️' : '🎁', isEdit ? '編輯獎勵' : '新增獎勵', 'text-[#7E67A3]');
+        let html = this._modalShell(isEdit ? 'pencil' : 'gift', isEdit ? '編輯獎勵' : '新增獎勵');
         html += `
             <form id="reward-form" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 mb-1.5">獎勵內容</label>
-                    <input type="text" id="reward-title-input" required placeholder="例如：玩具兌換" value="${isEdit ? escapeHtml(existing.title) : ''}"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#A78FCB] focus:border-[#A78FCB] text-slate-800 font-medium">
+                    <label class="${LABEL}">獎勵內容</label>
+                    <input type="text" id="reward-title-input" required placeholder="例如：玩具兌換" value="${isEdit ? escapeHtml(existing.title) : ''}" class="${INPUT}">
                 </div>
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 mb-1.5">需要星星數</label>
-                    <input type="number" id="reward-cost-input" required min="1" max="500" value="${isEdit ? existing.cost : 10}"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#A78FCB] focus:border-[#A78FCB] text-slate-800 font-medium">
+                    <label class="${LABEL}">需要星星數</label>
+                    <input type="number" id="reward-cost-input" required min="1" max="500" value="${isEdit ? existing.cost : 10}" class="${INPUT}">
                 </div>
                 <div class="flex gap-3 pt-2">
                     <button type="button" onclick="document.getElementById('modal-container').innerHTML = ''"
-                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-full transition">取消</button>
-                    <button type="submit" class="flex-1 bg-[#A78FCB] hover:bg-[#9880BC] text-white font-bold py-3 rounded-full shadow-sm shadow-black/5 transition">
+                        class="flex-1 ${BTN_GHOST} py-3 rounded-2xl">取消</button>
+                    <button type="submit" class="flex-1 ${BTN_PRIMARY} py-3 rounded-2xl">
                         ${isEdit ? '儲存變更' : '新增獎勵'}
                     </button>
                 </div>
@@ -617,24 +598,22 @@ export class UIRenderer {
     // ---------------- Modal: manual deduct stars ----------------
     showDeductStarsModal(childId, childName, currentStars) {
         if (!this.modalContainer) return;
-        let html = this._modalShell('➖', `手動扣星星：${escapeHtml(childName || '')}`, 'text-[#C08650]');
+        let html = this._modalShell('minus-circle', `手動扣星星：${escapeHtml(childName || '')}`);
         html += `
-            <p class="text-sm text-slate-400 -mt-2 mb-2">目前星星：<span class="font-bold text-amber-500">⭐ ${currentStars}</span></p>
+            <p class="text-sm text-[#767F76] -mt-2 mb-2 flex items-center gap-1">目前星星：<span class="font-medium text-[#2B322C] flex items-center gap-1">${currentStars} <i data-lucide="star" class="w-3.5 h-3.5"></i></span></p>
             <form id="deduct-stars-form" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 mb-1.5">要扣掉幾顆星星？</label>
-                    <input type="number" id="deduct-amount-input" required min="1" max="${Math.max(currentStars, 1)}" value="1"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#E7A97A] focus:border-[#E7A97A] text-slate-800 font-medium">
+                    <label class="${LABEL}">要扣掉幾顆星星？</label>
+                    <input type="number" id="deduct-amount-input" required min="1" max="${Math.max(currentStars, 1)}" value="1" class="${INPUT}">
                 </div>
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 mb-1.5">原因（選填）</label>
-                    <input type="text" id="deduct-reason-input" placeholder="例如：沒有遵守約定"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#E7A97A] focus:border-[#E7A97A] text-slate-800 font-medium">
+                    <label class="${LABEL}">原因（選填）</label>
+                    <input type="text" id="deduct-reason-input" placeholder="例如：沒有遵守約定" class="${INPUT}">
                 </div>
                 <div class="flex gap-3 pt-2">
                     <button type="button" onclick="document.getElementById('modal-container').innerHTML = ''"
-                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-full transition">取消</button>
-                    <button type="submit" class="flex-1 bg-[#E7A97A] hover:bg-[#DB9A68] text-white font-bold py-3 rounded-full shadow-sm shadow-black/5 transition">確認扣除</button>
+                        class="flex-1 ${BTN_GHOST} py-3 rounded-2xl">取消</button>
+                    <button type="submit" class="flex-1 ${BTN_PRIMARY} py-3 rounded-2xl">確認扣除</button>
                 </div>
             </form>
         `;
@@ -651,15 +630,15 @@ export class UIRenderer {
     }
 
     // ---------------- Modal helpers ----------------
-    _modalShell(emoji, title, accentClass) {
+    _modalShell(iconName, title) {
         return `
-            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
-                <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[85vh] flex flex-col animate-pop-in">
-                    <div class="flex items-center justify-between pb-4 border-b-2 border-slate-100">
-                        <h3 class="font-display text-lg font-semibold text-slate-800 flex items-center gap-2">
-                            <span class="${accentClass}">${emoji}</span> ${title}
+            <div class="fixed inset-0 bg-[#2B322C]/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+                <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-6 shadow-soft max-h-[85vh] flex flex-col animate-pop-in">
+                    <div class="flex items-center justify-between pb-4 border-b border-[#E5E8E3]">
+                        <h3 class="text-base font-semibold text-[#2B322C] flex items-center gap-2">
+                            <i data-lucide="${iconName}" class="w-[18px] h-[18px] text-[#6F8E6D]"></i> ${title}
                         </h3>
-                        <button onclick="document.getElementById('modal-container').innerHTML = ''" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100">
+                        <button onclick="document.getElementById('modal-container').innerHTML = ''" class="text-[#A8AFA6] hover:text-[#2B322C] p-1.5 rounded-xl hover:bg-[#F1F4F0]">
                             <i data-lucide="x" class="w-5 h-5"></i>
                         </button>
                     </div>

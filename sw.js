@@ -3,7 +3,7 @@
  * Provides offline capabilities by caching app shell assets.
  */
 
-const CACHE_NAME = 'star-rewards-v3';
+const CACHE_NAME = 'star-rewards-v4';
 const ASSETS_TO_CACHE = [
     './index.html',
     './manifest.json',
@@ -11,7 +11,6 @@ const ASSETS_TO_CACHE = [
     './js/storage.js',
     './js/components.js',
     './js/confetti.js',
-    './js/theme.js',
     './js/firebase-sync.js'
 ];
 

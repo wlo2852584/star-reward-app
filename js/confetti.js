@@ -16,10 +16,10 @@ export class ConfettiEffect {
         if (typeof window.confetti === 'function') {
             try {
                 window.confetti({
-                    particleCount: 100,
-                    spread: 70,
+                    particleCount: 60,
+                    spread: 60,
                     origin: { y: 0.6 },
-                    colors: ['#FF6B6B', '#FFA94D', '#FFD43B', '#69DB7C', '#4DABF7', '#9775FA', '#F783AC']
+                    colors: ['#7BA67A', '#8BBF82', '#DCE8D7', '#FFFFFF']
                 });
             } catch (error) {
                 console.error('Error triggering confetti effect:', error);

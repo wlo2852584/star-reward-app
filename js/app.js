@@ -7,7 +7,6 @@
 import { StorageManager } from './storage.js';
 import { UIRenderer } from './components.js';
 import { ConfettiEffect } from './confetti.js';
-import { nextColor } from './theme.js';
 
 export class AppState {
     constructor() {
@@ -58,14 +57,12 @@ export class AppState {
     }
 
     // ---------------- Children CRUD ----------------
-    addChild(name, avatar, photo) {
+    addChild(name, photo) {
         const newChild = {
             id: 'child_' + Date.now(),
             name: name.trim(),
-            avatar: avatar || '👦',
             photo: photo || null,
-            stars: 0,
-            color: nextColor(this.data.children || [])
+            stars: 0
         };
         this.data.children = this.data.children || [];
         this.data.children.push(newChild);
@@ -73,11 +70,10 @@ export class AppState {
         this.renderAllViews();
     }
 
-    editChild(id, name, avatar, stars, photo) {
+    editChild(id, name, stars, photo) {
         const child = (this.data.children || []).find(c => c.id === id);
         if (!child) return;
         child.name = name.trim();
-        child.avatar = avatar;
         child.photo = photo || null;
         if (typeof stars === 'number' && !isNaN(stars)) {
             child.stars = Math.max(0, stars);
@@ -109,6 +105,7 @@ export class AppState {
 
         this.save();
         this.renderAllViews();
+        this.flashStars(childId);
         this.uiRenderer.closeModal();
     }
 
@@ -175,6 +172,17 @@ export class AppState {
         if (this.data.history.length > 200) this.data.history.length = 200;
     }
 
+    /** Briefly pulses any rendered star-count element for a child after it changes. */
+    flashStars(childId) {
+        requestAnimationFrame(() => {
+            document.querySelectorAll(`[data-star-value="${childId}"]`).forEach((el) => {
+                el.classList.remove('pulse-once');
+                void el.offsetWidth;
+                el.classList.add('pulse-once');
+            });
+        });
+    }
+
     awardTask(childId, taskId) {
         const child = (this.data.children || []).find(c => c.id === childId);
         const task = (this.data.tasks || []).find(t => t.id === taskId);
@@ -193,6 +201,7 @@ export class AppState {
         this.save();
         this.confettiEffect.triggerConfetti();
         this.renderAllViews();
+        this.flashStars(childId);
         this.uiRenderer.closeModal();
     }
 
@@ -212,8 +221,8 @@ export class AppState {
         });
 
         this.save();
-        this.confettiEffect.triggerConfetti();
         this.renderAllViews();
+        this.flashStars(childId);
         this.uiRenderer.closeModal();
     }
 
@@ -247,8 +256,8 @@ export class AppState {
             const child = (this.data.children || []).find(c => c.id === e.detail);
             if (child) this.uiRenderer.showChildForm(child);
         });
-        window.addEventListener('save-new-child', (e) => this.addChild(e.detail.name, e.detail.avatar, e.detail.photo));
-        window.addEventListener('save-edit-child', (e) => this.editChild(e.detail.id, e.detail.name, e.detail.avatar, e.detail.stars, e.detail.photo));
+        window.addEventListener('save-new-child', (e) => this.addChild(e.detail.name, e.detail.photo));
+        window.addEventListener('save-edit-child', (e) => this.editChild(e.detail.id, e.detail.name, e.detail.stars, e.detail.photo));
         window.addEventListener('delete-child', (e) => {
             if (confirm('確定要刪除這個小孩的檔案嗎？此動作無法復原。')) this.deleteChild(e.detail);
         });

@@ -33,8 +33,8 @@ export class StorageManager {
     getInitialData() {
         return {
             children: [
-                { id: 'child_1', name: '小明', avatar: '👦', stars: 15, color: 'sky' },
-                { id: 'child_2', name: '小華', avatar: '👧', stars: 20, color: 'bubblegum' }
+                { id: 'child_1', name: '小明', photo: null, stars: 15 },
+                { id: 'child_2', name: '小華', photo: null, stars: 20 }
             ],
             tasks: [
                 { id: 'task_1', title: '整理房間', stars: 5 },
