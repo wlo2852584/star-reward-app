@@ -79,10 +79,29 @@ export class UIRenderer {
 
         let html = `
             <div class="space-y-5">
-                <div class="rounded-3xl p-6 relative overflow-hidden bg-[#EAF3E7] border border-[#D9E9D5]">
-                    <div class="relative flex items-center justify-between">
+                <div class="rounded-3xl relative overflow-hidden bg-[#EAF3E7] border border-[#D9E9D5]">
+                    <svg class="absolute top-3 right-4 w-14 h-14 text-[#CBE0C6]" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+                        <circle cx="50" cy="50" r="16"/>
+                        <line x1="50" y1="6" x2="50" y2="20"/>
+                        <line x1="50" y1="80" x2="50" y2="94"/>
+                        <line x1="6" y1="50" x2="20" y2="50"/>
+                        <line x1="80" y1="50" x2="94" y2="50"/>
+                        <line x1="19" y1="19" x2="29" y2="29"/>
+                        <line x1="71" y1="71" x2="81" y2="81"/>
+                        <line x1="81" y1="19" x2="71" y2="29"/>
+                        <line x1="29" y1="71" x2="19" y2="81"/>
+                    </svg>
+                    <svg class="absolute top-5 left-4 w-12 h-8 text-white/70" viewBox="0 0 60 34" fill="currentColor">
+                        <ellipse cx="18" cy="20" rx="14" ry="10"/>
+                        <ellipse cx="34" cy="14" rx="16" ry="12"/>
+                        <ellipse cx="46" cy="22" rx="12" ry="9"/>
+                    </svg>
+                    <svg class="absolute bottom-0 left-0 w-full h-8 text-[#DCEAD7]" viewBox="0 0 400 32" preserveAspectRatio="none" fill="currentColor">
+                        <path d="M0,32 L0,18 Q60,2 130,14 T260,10 T400,16 L400,32 Z"/>
+                    </svg>
+                    <div class="relative p-6 flex items-center justify-between">
                         <div>
-                            <h1 class="text-2xl font-bold text-[#3F5A46]">哈囉！ 🌿</h1>
+                            <h1 class="font-display text-2xl font-semibold text-[#3F5A46]">哈囉！ 🌿</h1>
                             <p class="text-[#5C7F65] text-sm mt-1">完成任務就能拿星星、換獎勵！</p>
                         </div>
                         <div class="bg-white/70 p-3.5 rounded-full text-3xl shadow-sm">🏆</div>
@@ -90,7 +109,7 @@ export class UIRenderer {
                 </div>
 
                 <div>
-                    <h2 class="text-lg font-bold text-[#3A4A3F] mb-3 flex items-center gap-2">
+                    <h2 class="font-display text-lg font-semibold text-[#3A4A3F] mb-3 flex items-center gap-2">
                         👨‍👩‍👧‍👦 小朋友星星存摺
                     </h2>
         `;
@@ -130,14 +149,27 @@ export class UIRenderer {
 
         html += `
                 </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="bg-white rounded-2xl p-4 border-2 border-slate-100 shadow-sm flex items-center gap-3">
-                        <div class="w-11 h-11 bg-sky-100 text-sky-600 rounded-2xl flex items-center justify-center text-xl">📋</div>
-                        <div><p class="text-xs text-slate-400 font-semibold">任務數量</p><p class="text-xl font-extrabold text-slate-800">${tasks.length}</p></div>
+                <div class="flex items-center justify-center gap-8 py-2">
+                    <div class="flex flex-col items-center gap-2">
+                        <div class="w-16 h-16 rounded-full bg-[#DCEEF3] text-[#3F7E8F] flex items-center justify-center text-2xl shadow-sm">📋</div>
+                        <div class="text-center">
+                            <p class="text-lg font-extrabold text-slate-800 leading-none">${tasks.length}</p>
+                            <p class="text-[11px] text-slate-400 font-semibold mt-1">任務</p>
+                        </div>
                     </div>
-                    <div class="bg-white rounded-2xl p-4 border-2 border-slate-100 shadow-sm flex items-center gap-3">
-                        <div class="w-11 h-11 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center text-xl">🎁</div>
-                        <div><p class="text-xs text-slate-400 font-semibold">獎勵項目</p><p class="text-xl font-extrabold text-slate-800">${rewards.length}</p></div>
+                    <div class="flex flex-col items-center gap-2">
+                        <div class="w-16 h-16 rounded-full bg-[#EAE3F5] text-[#7E67A3] flex items-center justify-center text-2xl shadow-sm">🎁</div>
+                        <div class="text-center">
+                            <p class="text-lg font-extrabold text-slate-800 leading-none">${rewards.length}</p>
+                            <p class="text-[11px] text-slate-400 font-semibold mt-1">獎勵</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-center gap-2">
+                        <div class="w-16 h-16 rounded-full bg-[#FBF3C7] text-[#A6862B] flex items-center justify-center text-2xl shadow-sm">👨‍👩‍👧‍👦</div>
+                        <div class="text-center">
+                            <p class="text-lg font-extrabold text-slate-800 leading-none">${children.length}</p>
+                            <p class="text-[11px] text-slate-400 font-semibold mt-1">小孩</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -148,14 +180,17 @@ export class UIRenderer {
     }
 
     _emptyState(msg) {
-        return `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 border border-dashed border-slate-200"><p>${msg}</p></div>`;
+        return `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 border border-dashed border-[#D9E9D5]">
+            <div class="text-4xl mb-2">🌱</div>
+            <p>${msg}</p>
+        </div>`;
     }
 
     _sectionHeader(emoji, title, sub, addEvent, addLabel) {
         return `
             <div class="flex items-center justify-between">
                 <div>
-                    <h1 class="text-xl font-extrabold text-slate-800">${emoji} ${title}</h1>
+                    <h1 class="font-display text-xl font-semibold text-slate-800">${emoji} ${title}</h1>
                     <p class="text-slate-400 text-sm">${sub}</p>
                 </div>
                 <button onclick="window.dispatchEvent(new CustomEvent('${addEvent}'))"
@@ -168,7 +203,7 @@ export class UIRenderer {
 
     /** Renders a child's avatar box: an uploaded photo if present, otherwise the emoji. */
     _avatar(child, boxClass, textClass, t) {
-        const frame = `${boxClass} rounded-2xl shrink-0 ring-4 ${t.ring} ${t.soft}`;
+        const frame = `${boxClass} rounded-full shrink-0 ring-4 ${t.ring} ${t.soft}`;
         if (child.photo) {
             return `<div class="${frame} overflow-hidden"><img src="${child.photo}" alt="" class="w-full h-full object-cover"></div>`;
         }
@@ -300,7 +335,7 @@ export class UIRenderer {
 
         let html = `
             <div class="space-y-5">
-                <div><h1 class="text-xl font-extrabold text-slate-800">🕒 活動紀錄</h1><p class="text-slate-400 text-sm">星星獲得與兌換的完整記錄</p></div>
+                <div><h1 class="font-display text-xl font-semibold text-slate-800">🕒 活動紀錄</h1><p class="text-slate-400 text-sm">星星獲得與兌換的完整記錄</p></div>
                 <div class="space-y-3">
         `;
 
@@ -407,7 +442,7 @@ export class UIRenderer {
                 <div>
                     <label class="block text-sm font-bold text-slate-600 mb-1.5">照片（選填，會取代下面的表情頭像）</label>
                     <div class="flex items-center gap-3">
-                        <div id="child-photo-preview" class="w-16 h-16 rounded-2xl overflow-hidden bg-[#EAF3E7] flex items-center justify-center text-3xl shrink-0">
+                        <div id="child-photo-preview" class="w-16 h-16 rounded-full overflow-hidden bg-[#EAF3E7] flex items-center justify-center text-3xl shrink-0">
                             ${pendingPhoto ? `<img src="${pendingPhoto}" class="w-full h-full object-cover">` : avatar}
                         </div>
                         <label class="cursor-pointer bg-[#EAF3E7] hover:bg-[#DCEAD7] text-[#3F5A46] px-4 py-2.5 rounded-full text-sm font-bold transition">
@@ -426,7 +461,7 @@ export class UIRenderer {
                     <label class="block text-sm font-bold text-slate-600 mb-1.5">表情頭像（沒有照片時顯示）</label>
                     <div class="flex flex-wrap gap-2 text-2xl">
                         ${AVATAR_OPTIONS.map(a => `
-                            <label class="cursor-pointer p-2 rounded-2xl border-2 border-slate-200 hover:border-[#BFDCC4] flex items-center justify-center">
+                            <label class="cursor-pointer p-2 rounded-full border-2 border-slate-200 hover:border-[#BFDCC4] flex items-center justify-center">
                                 <input type="radio" name="child-avatar" value="${a}" ${a === avatar ? 'checked' : ''} class="sr-only peer">
                                 <span class="peer-checked:scale-125 peer-checked:drop-shadow transition inline-block">${a}</span>
                             </label>
@@ -621,7 +656,7 @@ export class UIRenderer {
             <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
                 <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[85vh] flex flex-col animate-pop-in">
                     <div class="flex items-center justify-between pb-4 border-b-2 border-slate-100">
-                        <h3 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                        <h3 class="font-display text-lg font-semibold text-slate-800 flex items-center gap-2">
                             <span class="${accentClass}">${emoji}</span> ${title}
                         </h3>
                         <button onclick="document.getElementById('modal-container').innerHTML = ''" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100">

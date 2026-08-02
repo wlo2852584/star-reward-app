@@ -21,16 +21,27 @@
     <!-- canvas-confetti via CDN -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
-    <!-- Fredoka: rounded, playful typeface commonly used in children's products -->
+    <!-- Fredoka: rounded, playful typeface for body/buttons. Fraunces: soft elegant serif for headings, matching a boutique/organic kids-brand look. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
 
     <style>
         html, body { font-family: 'Fredoka', 'Noto Sans TC', system-ui, sans-serif; }
 
+        .font-display {
+            font-family: 'Fraunces', 'Noto Serif TC', serif;
+            font-optical-sizing: auto;
+        }
+
         body {
             background: #FBF8F0;
+        }
+
+        .wave-divider {
+            display: block;
+            width: 100%;
+            height: 14px;
         }
 
         @keyframes fadeIn {
@@ -58,20 +69,25 @@
 <body class="h-full flex flex-col text-slate-800 antialiased">
 
     <!-- Top Header Bar -->
-    <header class="sticky top-0 z-30 px-4 pt-4 pb-3 flex items-center justify-between bg-[#FBF8F0]/90 backdrop-blur-sm border-b border-[#EAE3D2]">
-        <div class="flex items-center gap-2.5">
-            <div class="w-11 h-11 bg-[#7FA688] rounded-2xl flex items-center justify-center text-white shadow-sm text-2xl">
-                🌿
+    <header class="sticky top-0 z-30 bg-[#FBF8F0] relative">
+        <div class="px-4 pt-4 pb-3 flex items-center justify-between backdrop-blur-sm">
+            <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 bg-[#7FA688] rounded-2xl flex items-center justify-center text-white shadow-sm text-2xl">
+                    🌿
+                </div>
+                <div class="leading-tight">
+                    <div class="font-display font-semibold text-lg text-[#3A4A3F]">寶貝升級計劃</div>
+                    <div class="font-display text-[11px] tracking-[0.15em] text-[#8A9A8E]">BABY UPGRADE</div>
+                </div>
             </div>
-            <div class="leading-tight">
-                <div class="font-bold text-lg text-[#3A4A3F]">寶貝升級計劃</div>
-                <div class="text-[11px] tracking-wide text-[#8A9A8E] font-medium">BABY UPGRADE</div>
-            </div>
+            <button onclick="window.dispatchEvent(new CustomEvent('open-add-child-modal'))"
+                class="bg-white hover:bg-[#F3F0E4] text-[#3F5A46] px-3.5 py-2 rounded-full text-sm font-bold transition flex items-center gap-1 shadow-sm border border-[#EAE3D2] hover-wiggle">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> 新增小孩
+            </button>
         </div>
-        <button onclick="window.dispatchEvent(new CustomEvent('open-add-child-modal'))"
-            class="bg-white hover:bg-[#F3F0E4] text-[#3F5A46] px-3.5 py-2 rounded-full text-sm font-bold transition flex items-center gap-1 shadow-sm border border-[#EAE3D2] hover-wiggle">
-            <i data-lucide="user-plus" class="w-4 h-4"></i> 新增小孩
-        </button>
+        <svg class="wave-divider text-[#F3F0E1]" viewBox="0 0 400 20" preserveAspectRatio="none" fill="currentColor">
+            <path d="M0,0 L0,10 Q50,20 100,9 T200,10 T300,9 T400,10 L400,0 Z"/>
+        </svg>
     </header>
 
     <!-- Main View Scrollable Container -->
