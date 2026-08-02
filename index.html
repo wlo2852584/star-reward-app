@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>星星獎勵屋</title>
+    <title>寶貝升級計劃 Baby Upgrade</title>
 
     <!-- PWA Meta Tags -->
     <link rel="manifest" href="./manifest.json">
-    <meta name="theme-color" content="#FF6B6B">
+    <meta name="theme-color" content="#7FA688">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="星星獎勵屋">
+    <meta name="apple-mobile-web-app-title" content="寶貝升級計劃">
 
     <!-- Tailwind CSS via CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -30,7 +30,7 @@
         html, body { font-family: 'Fredoka', 'Noto Sans TC', system-ui, sans-serif; }
 
         body {
-            background: linear-gradient(180deg, #FFF6E9 0%, #FFEFF6 45%, #EEF6FF 100%);
+            background: #FBF8F0;
         }
 
         @keyframes fadeIn {
@@ -57,17 +57,19 @@
 </head>
 <body class="h-full flex flex-col text-slate-800 antialiased">
 
-    <!-- Top Header Bar: candy-stripe gradient -->
-    <header class="sticky top-0 z-30 px-4 pt-4 pb-3 flex items-center justify-between"
-        style="background: linear-gradient(120deg, #FF6B6B 0%, #FFA94D 45%, #F783AC 100%);">
+    <!-- Top Header Bar -->
+    <header class="sticky top-0 z-30 px-4 pt-4 pb-3 flex items-center justify-between bg-[#FBF8F0]/90 backdrop-blur-sm border-b border-[#EAE3D2]">
         <div class="flex items-center gap-2.5">
-            <div class="w-11 h-11 bg-white/25 rounded-2xl flex items-center justify-center text-white shadow-inner backdrop-blur-sm text-2xl">
-                🌟
+            <div class="w-11 h-11 bg-[#7FA688] rounded-2xl flex items-center justify-center text-white shadow-sm text-2xl">
+                🌿
             </div>
-            <span class="font-bold text-xl text-white drop-shadow-sm">星星獎勵屋</span>
+            <div class="leading-tight">
+                <div class="font-bold text-lg text-[#3A4A3F]">寶貝升級計劃</div>
+                <div class="text-[11px] tracking-wide text-[#8A9A8E] font-medium">BABY UPGRADE</div>
+            </div>
         </div>
         <button onclick="window.dispatchEvent(new CustomEvent('open-add-child-modal'))"
-            class="bg-white/90 hover:bg-white text-rose-500 px-3.5 py-2 rounded-2xl text-sm font-bold transition flex items-center gap-1 shadow-md hover-wiggle">
+            class="bg-white hover:bg-[#F3F0E4] text-[#3F5A46] px-3.5 py-2 rounded-full text-sm font-bold transition flex items-center gap-1 shadow-sm border border-[#EAE3D2] hover-wiggle">
             <i data-lucide="user-plus" class="w-4 h-4"></i> 新增小孩
         </button>
     </header>

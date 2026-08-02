@@ -1,5 +1,5 @@
 /**
- * Firebase Firestore sync layer for 星星獎勵屋.
+ * Firebase Firestore sync layer for 寶貝升級計劃 (Baby Upgrade).
  * The whole app state (children/tasks/rewards/history) lives in a single
  * document so any device with the same config gets realtime updates.
  */

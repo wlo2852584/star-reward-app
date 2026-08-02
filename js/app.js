@@ -1,5 +1,5 @@
 /**
- * AppState class for 星星獎勵屋 PWA.
+ * AppState class for 寶貝升級計劃 (Baby Upgrade) PWA.
  * Manages reactive state, CRUD logic for children/tasks/rewards, awarding and
  * redeeming stars, and wires StorageManager + UIRenderer + ConfettiEffect together.
  */
@@ -58,11 +58,12 @@ export class AppState {
     }
 
     // ---------------- Children CRUD ----------------
-    addChild(name, avatar) {
+    addChild(name, avatar, photo) {
         const newChild = {
             id: 'child_' + Date.now(),
             name: name.trim(),
             avatar: avatar || '👦',
+            photo: photo || null,
             stars: 0,
             color: nextColor(this.data.children || [])
         };
@@ -72,11 +73,12 @@ export class AppState {
         this.renderAllViews();
     }
 
-    editChild(id, name, avatar, stars) {
+    editChild(id, name, avatar, stars, photo) {
         const child = (this.data.children || []).find(c => c.id === id);
         if (!child) return;
         child.name = name.trim();
         child.avatar = avatar;
+        child.photo = photo || null;
         if (typeof stars === 'number' && !isNaN(stars)) {
             child.stars = Math.max(0, stars);
         }
@@ -245,8 +247,8 @@ export class AppState {
             const child = (this.data.children || []).find(c => c.id === e.detail);
             if (child) this.uiRenderer.showChildForm(child);
         });
-        window.addEventListener('save-new-child', (e) => this.addChild(e.detail.name, e.detail.avatar));
-        window.addEventListener('save-edit-child', (e) => this.editChild(e.detail.id, e.detail.name, e.detail.avatar, e.detail.stars));
+        window.addEventListener('save-new-child', (e) => this.addChild(e.detail.name, e.detail.avatar, e.detail.photo));
+        window.addEventListener('save-edit-child', (e) => this.editChild(e.detail.id, e.detail.name, e.detail.avatar, e.detail.stars, e.detail.photo));
         window.addEventListener('delete-child', (e) => {
             if (confirm('確定要刪除這個小孩的檔案嗎？此動作無法復原。')) this.deleteChild(e.detail);
         });

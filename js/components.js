@@ -1,5 +1,5 @@
 /**
- * UIRenderer class for 星星獎勵屋 PWA.
+ * UIRenderer class for 寶貝升級計劃 (Baby Upgrade) PWA.
  * Renders dashboard, kids/tasks/rewards management, history, and modals.
  */
 
@@ -9,6 +9,35 @@ const AVATAR_OPTIONS = ['👦', '👧', '👶', '🦸‍♂️', '🦸‍♀️'
 
 function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/** Resize + compress an uploaded photo client-side so it stays tiny in the synced document. */
+function compressImageFile(file, maxDim = 200, quality = 0.75) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(reader.error);
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = reject;
+            img.onload = () => {
+                let { width, height } = img;
+                if (width > height && width > maxDim) {
+                    height = Math.round(height * (maxDim / width));
+                    width = maxDim;
+                } else if (height >= width && height > maxDim) {
+                    width = Math.round(width * (maxDim / height));
+                    height = maxDim;
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
 }
 
 export class UIRenderer {
@@ -35,7 +64,7 @@ export class UIRenderer {
         });
         document.querySelectorAll('.nav-item').forEach(item => {
             const active = item.dataset.target === viewName;
-            item.classList.toggle('text-rose-500', active);
+            item.classList.toggle('text-[#7FA688]', active);
             item.classList.toggle('text-slate-400', !active);
         });
     }
@@ -50,18 +79,18 @@ export class UIRenderer {
 
         let html = `
             <div class="space-y-5">
-                <div class="rounded-3xl p-6 text-white shadow-lg relative overflow-hidden" style="background: linear-gradient(120deg, #FF6B6B 0%, #FFA94D 50%, #F783AC 100%);">
+                <div class="rounded-3xl p-6 relative overflow-hidden bg-[#EAF3E7] border border-[#D9E9D5]">
                     <div class="relative flex items-center justify-between">
                         <div>
-                            <h1 class="text-2xl font-bold">哈囉！ 🌈</h1>
-                            <p class="text-white/90 text-sm mt-1">完成任務就能拿星星、換獎勵！</p>
+                            <h1 class="text-2xl font-bold text-[#3F5A46]">哈囉！ 🌿</h1>
+                            <p class="text-[#5C7F65] text-sm mt-1">完成任務就能拿星星、換獎勵！</p>
                         </div>
-                        <div class="bg-white/25 p-3.5 rounded-full backdrop-blur-sm text-3xl">🏆</div>
+                        <div class="bg-white/70 p-3.5 rounded-full text-3xl shadow-sm">🏆</div>
                     </div>
                 </div>
 
                 <div>
-                    <h2 class="text-lg font-bold text-slate-700 mb-3 flex items-center gap-2">
+                    <h2 class="text-lg font-bold text-[#3A4A3F] mb-3 flex items-center gap-2">
                         👨‍👩‍👧‍👦 小朋友星星存摺
                     </h2>
         `;
@@ -73,11 +102,9 @@ export class UIRenderer {
             children.forEach(child => {
                 const t = themeFor(child.color);
                 html += `
-                    <div class="bg-white rounded-3xl p-5 border-2 border-slate-100 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                    <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition flex flex-col justify-between">
                         <div class="flex items-center gap-4">
-                            <div class="w-16 h-16 ${t.soft} rounded-2xl flex items-center justify-center text-4xl ring-4 ${t.ring}">
-                                ${child.avatar || '👦'}
-                            </div>
+                            ${this._avatar(child, 'w-16 h-16', 'text-4xl', t)}
                             <div class="flex-1 min-w-0">
                                 <h3 class="font-bold text-slate-800 text-lg truncate">${escapeHtml(child.name)}</h3>
                                 <div class="flex items-center gap-1.5 text-amber-500 font-extrabold text-lg mt-0.5">
@@ -85,14 +112,14 @@ export class UIRenderer {
                                 </div>
                             </div>
                         </div>
-                        <div class="mt-4 pt-3 border-t border-dashed border-slate-200 flex gap-2">
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex gap-2">
                             <button onclick="window.dispatchEvent(new CustomEvent('open-award-modal', { detail: '${child.id}' }))"
-                                class="flex-1 bg-gradient-to-r ${t.grad} text-white py-2.5 px-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95">
-                                ✅ 給任務
+                                class="flex-1 ${t.solid} text-white py-2.5 px-3 rounded-full font-bold text-sm flex items-center justify-center gap-1.5 shadow-sm shadow-black/5 transition active:scale-95">
+                                ⭐ 星星獎勵
                             </button>
                             <button onclick="window.dispatchEvent(new CustomEvent('open-redeem-modal', { detail: '${child.id}' }))"
-                                class="flex-1 bg-white border-2 ${t.ring.replace('ring-', 'border-')} ${t.chip.split(' ')[1]} py-2.5 px-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-1.5 transition active:scale-95">
-                                🎁 兌換
+                                class="flex-1 bg-white border ${t.border} ${t.text} py-2.5 px-3 rounded-full font-bold text-sm flex items-center justify-center gap-1.5 transition active:scale-95">
+                                －⭐ 兌換
                             </button>
                         </div>
                     </div>
@@ -121,7 +148,7 @@ export class UIRenderer {
     }
 
     _emptyState(msg) {
-        return `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 border-2 border-dashed border-slate-200"><p>${msg}</p></div>`;
+        return `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 border border-dashed border-slate-200"><p>${msg}</p></div>`;
     }
 
     _sectionHeader(emoji, title, sub, addEvent, addLabel) {
@@ -132,11 +159,20 @@ export class UIRenderer {
                     <p class="text-slate-400 text-sm">${sub}</p>
                 </div>
                 <button onclick="window.dispatchEvent(new CustomEvent('${addEvent}'))"
-                    class="bg-rose-400 hover:bg-rose-500 text-white px-4 py-2.5 rounded-2xl text-sm font-bold flex items-center gap-1.5 shadow-sm shadow-rose-200 transition active:scale-95">
-                    ➕ ${addLabel}
+                    class="bg-[#7FA688] hover:bg-[#6F9678] text-white px-4 py-2.5 rounded-full text-sm font-bold flex items-center gap-1.5 shadow-sm shadow-black/5 transition active:scale-95">
+                    ＋ ${addLabel}
                 </button>
             </div>
         `;
+    }
+
+    /** Renders a child's avatar box: an uploaded photo if present, otherwise the emoji. */
+    _avatar(child, boxClass, textClass, t) {
+        const frame = `${boxClass} rounded-2xl shrink-0 ring-4 ${t.ring} ${t.soft}`;
+        if (child.photo) {
+            return `<div class="${frame} overflow-hidden"><img src="${child.photo}" alt="" class="w-full h-full object-cover"></div>`;
+        }
+        return `<div class="${frame} flex items-center justify-center ${textClass}">${child.avatar || '👦'}</div>`;
     }
 
     // ---------------- Kids management ----------------
@@ -155,9 +191,9 @@ export class UIRenderer {
             children.forEach(child => {
                 const t = themeFor(child.color);
                 html += `
-                    <div class="bg-white rounded-3xl p-5 border-2 border-slate-100 shadow-sm flex items-center justify-between">
+                    <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex items-center justify-between">
                         <div class="flex items-center gap-4 min-w-0">
-                            <div class="w-14 h-14 ${t.soft} rounded-2xl flex items-center justify-center text-3xl ring-4 ${t.ring}">${child.avatar || '👦'}</div>
+                            ${this._avatar(child, 'w-14 h-14', 'text-3xl', t)}
                             <div class="min-w-0">
                                 <h3 class="font-bold text-slate-800 text-lg truncate">${escapeHtml(child.name)}</h3>
                                 <div class="flex items-center gap-1 text-amber-500 font-bold text-sm mt-0.5">⭐ ${child.stars} 顆星</div>
@@ -306,19 +342,19 @@ export class UIRenderer {
     // ---------------- Modals: award / redeem ----------------
     showAwardModal(childId, tasks, childName) {
         if (!this.modalContainer) return;
-        let html = this._modalShell('✅', `給 ${escapeHtml(childName || '')} 任務`, 'text-sky-500');
+        let html = this._modalShell('⭐', `給 ${escapeHtml(childName || '')} 星星獎勵`, 'text-[#5C7F65]');
         if (!tasks || tasks.length === 0) {
             html += `<p class="text-center text-slate-400 py-6">還沒有任務，請先到「任務」分頁新增。</p>`;
         } else {
             tasks.forEach(task => {
                 html += `
                     <button onclick='window.dispatchEvent(new CustomEvent("confirm-award-task", { detail: { childId: ${JSON.stringify(childId)}, taskId: ${JSON.stringify(task.id)} } }))'
-                        class="w-full bg-slate-50 hover:bg-sky-50 border-2 border-slate-100 hover:border-sky-300 p-4 rounded-2xl flex items-center justify-between transition text-left group active:scale-[0.98]">
+                        class="w-full bg-slate-50 hover:bg-[#EAF3E7] border-2 border-slate-100 hover:border-[#BFDCC4] p-4 rounded-2xl flex items-center justify-between transition text-left group active:scale-[0.98]">
                         <div>
-                            <h4 class="font-bold text-slate-800 group-hover:text-sky-600 transition">${escapeHtml(task.title)}</h4>
+                            <h4 class="font-bold text-slate-800 group-hover:text-[#3F5A46] transition">${escapeHtml(task.title)}</h4>
                             <p class="text-xs text-amber-500 font-bold mt-0.5">⭐ +${task.stars}</p>
                         </div>
-                        <div class="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center text-sky-500 group-hover:bg-sky-500 group-hover:text-white transition">
+                        <div class="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center text-[#7FA688] group-hover:bg-[#7FA688] group-hover:text-white transition">
                             <i data-lucide="chevron-right" class="w-4 h-4"></i>
                         </div>
                     </button>
@@ -331,7 +367,7 @@ export class UIRenderer {
 
     showRedeemModal(childId, rewards, childStars) {
         if (!this.modalContainer) return;
-        let html = this._modalShell('🎁', '兌換獎勵', 'text-emerald-500');
+        let html = this._modalShell('－⭐', '兌換獎勵', 'text-[#C08650]');
         html += `<p class="text-sm text-slate-400 -mt-2 mb-2">目前星星：<span class="font-bold text-amber-500">⭐ ${childStars}</span></p>`;
         if (!rewards || rewards.length === 0) {
             html += `<p class="text-center text-slate-400 py-6">還沒有獎勵項目，請先到「獎勵」分頁新增。</p>`;
@@ -346,7 +382,7 @@ export class UIRenderer {
                         </div>
                         <button ${canAfford ? '' : 'disabled'}
                             onclick='window.dispatchEvent(new CustomEvent("confirm-redeem", { detail: { childId: ${JSON.stringify(childId)}, rewardId: ${JSON.stringify(reward.id)} } }))'
-                            class="${canAfford ? 'bg-emerald-400 hover:bg-emerald-500 text-white shadow-sm' : 'bg-slate-200 text-slate-400 cursor-not-allowed'} px-4 py-2.5 rounded-2xl text-sm font-bold transition shrink-0 active:scale-95">
+                            class="${canAfford ? 'bg-[#E7A97A] hover:bg-[#DB9A68] text-white shadow-sm' : 'bg-slate-200 text-slate-400 cursor-not-allowed'} px-4 py-2.5 rounded-full text-sm font-bold transition shrink-0 active:scale-95">
                             ${canAfford ? '兌換' : '星星不夠'}
                         </button>
                     </div>
@@ -363,20 +399,34 @@ export class UIRenderer {
         const isEdit = !!existing;
         const name = isEdit ? existing.name : '';
         const avatar = isEdit ? existing.avatar : AVATAR_OPTIONS[0];
+        let pendingPhoto = isEdit && existing.photo ? existing.photo : null;
 
-        let html = this._modalShell(isEdit ? '✏️' : '👶', isEdit ? '編輯小孩資料' : '新增小孩', 'text-rose-500');
+        let html = this._modalShell(isEdit ? '✏️' : '👶', isEdit ? '編輯小孩資料' : '新增小孩', 'text-[#7FA688]');
         html += `
             <form id="child-form" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 mb-1.5">小孩名字</label>
-                    <input type="text" id="child-name-input" required placeholder="例如：小明" value="${escapeHtml(name)}"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:border-rose-400 text-slate-800 font-medium">
+                    <label class="block text-sm font-bold text-slate-600 mb-1.5">照片（選填，會取代下面的表情頭像）</label>
+                    <div class="flex items-center gap-3">
+                        <div id="child-photo-preview" class="w-16 h-16 rounded-2xl overflow-hidden bg-[#EAF3E7] flex items-center justify-center text-3xl shrink-0">
+                            ${pendingPhoto ? `<img src="${pendingPhoto}" class="w-full h-full object-cover">` : avatar}
+                        </div>
+                        <label class="cursor-pointer bg-[#EAF3E7] hover:bg-[#DCEAD7] text-[#3F5A46] px-4 py-2.5 rounded-full text-sm font-bold transition">
+                            選擇照片
+                            <input type="file" id="child-photo-input" accept="image/*" capture="environment" class="hidden">
+                        </label>
+                        <button type="button" id="child-photo-remove" class="text-slate-400 hover:text-red-500 text-sm font-bold px-2 ${pendingPhoto ? '' : 'hidden'}">移除</button>
+                    </div>
                 </div>
                 <div>
-                    <label class="block text-sm font-bold text-slate-600 mb-1.5">選擇頭像</label>
+                    <label class="block text-sm font-bold text-slate-600 mb-1.5">小孩名字</label>
+                    <input type="text" id="child-name-input" required placeholder="例如：小明" value="${escapeHtml(name)}"
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7FA688] focus:border-[#7FA688] text-slate-800 font-medium">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-600 mb-1.5">表情頭像（沒有照片時顯示）</label>
                     <div class="flex flex-wrap gap-2 text-2xl">
                         ${AVATAR_OPTIONS.map(a => `
-                            <label class="cursor-pointer p-2 rounded-2xl border-2 border-slate-200 hover:border-rose-300 flex items-center justify-center">
+                            <label class="cursor-pointer p-2 rounded-2xl border-2 border-slate-200 hover:border-[#BFDCC4] flex items-center justify-center">
                                 <input type="radio" name="child-avatar" value="${a}" ${a === avatar ? 'checked' : ''} class="sr-only peer">
                                 <span class="peer-checked:scale-125 peer-checked:drop-shadow transition inline-block">${a}</span>
                             </label>
@@ -387,14 +437,14 @@ export class UIRenderer {
                 <div>
                     <label class="block text-sm font-bold text-slate-600 mb-1.5">星星數（可直接修改）</label>
                     <input type="number" id="child-stars-input" required min="0" step="1" value="${existing.stars}"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:border-rose-400 text-slate-800 font-medium">
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7FA688] focus:border-[#7FA688] text-slate-800 font-medium">
                     <p class="text-xs text-slate-400 mt-1">直接輸入正確的星星總數即可，不需要透過任務或獎勵計算。</p>
                 </div>
                 ` : ''}
                 <div class="flex gap-3 pt-2">
                     <button type="button" onclick="document.getElementById('modal-container').innerHTML = ''"
-                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-2xl transition">取消</button>
-                    <button type="submit" class="flex-1 bg-rose-400 hover:bg-rose-500 text-white font-bold py-3 rounded-2xl shadow-sm shadow-rose-200 transition">
+                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-full transition">取消</button>
+                    <button type="submit" class="flex-1 bg-[#7FA688] hover:bg-[#6F9678] text-white font-bold py-3 rounded-full shadow-sm shadow-black/5 transition">
                         ${isEdit ? '儲存變更' : '新增小孩'}
                     </button>
                 </div>
@@ -402,6 +452,30 @@ export class UIRenderer {
         `;
         html += this._modalClose();
         this._showModal(html);
+
+        const photoInput = document.getElementById('child-photo-input');
+        const photoPreview = document.getElementById('child-photo-preview');
+        const photoRemoveBtn = document.getElementById('child-photo-remove');
+
+        photoInput.addEventListener('change', async () => {
+            const file = photoInput.files && photoInput.files[0];
+            if (!file) return;
+            try {
+                pendingPhoto = await compressImageFile(file);
+                photoPreview.innerHTML = `<img src="${pendingPhoto}" class="w-full h-full object-cover">`;
+                photoRemoveBtn.classList.remove('hidden');
+            } catch (error) {
+                console.error('Failed to process photo:', error);
+            }
+        });
+
+        photoRemoveBtn.addEventListener('click', () => {
+            pendingPhoto = null;
+            photoInput.value = '';
+            const currentAvatar = document.querySelector('input[name="child-avatar"]:checked').value;
+            photoPreview.innerHTML = currentAvatar;
+            photoRemoveBtn.classList.add('hidden');
+        });
 
         document.getElementById('child-form').addEventListener('submit', (e) => {
             e.preventDefault();
@@ -411,9 +485,9 @@ export class UIRenderer {
             const newStars = starsInput ? parseInt(starsInput.value, 10) : undefined;
             if (!newName) return;
             if (isEdit) {
-                window.dispatchEvent(new CustomEvent('save-edit-child', { detail: { id: existing.id, name: newName, avatar: newAvatar, stars: newStars } }));
+                window.dispatchEvent(new CustomEvent('save-edit-child', { detail: { id: existing.id, name: newName, avatar: newAvatar, stars: newStars, photo: pendingPhoto } }));
             } else {
-                window.dispatchEvent(new CustomEvent('save-new-child', { detail: { name: newName, avatar: newAvatar } }));
+                window.dispatchEvent(new CustomEvent('save-new-child', { detail: { name: newName, avatar: newAvatar, photo: pendingPhoto } }));
             }
             this.closeModal();
         });
@@ -423,23 +497,23 @@ export class UIRenderer {
     showTaskForm(existing) {
         if (!this.modalContainer) return;
         const isEdit = !!existing;
-        let html = this._modalShell(isEdit ? '✏️' : '📋', isEdit ? '編輯任務' : '新增任務', 'text-sky-500');
+        let html = this._modalShell(isEdit ? '✏️' : '📋', isEdit ? '編輯任務' : '新增任務', 'text-[#3F7E8F]');
         html += `
             <form id="task-form" class="space-y-4">
                 <div>
                     <label class="block text-sm font-bold text-slate-600 mb-1.5">任務內容</label>
                     <input type="text" id="task-title-input" required placeholder="例如：整理房間" value="${isEdit ? escapeHtml(existing.title) : ''}"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 text-slate-800 font-medium">
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7FB8C9] focus:border-[#7FB8C9] text-slate-800 font-medium">
                 </div>
                 <div>
                     <label class="block text-sm font-bold text-slate-600 mb-1.5">獎勵星星數</label>
                     <input type="number" id="task-stars-input" required min="1" max="100" value="${isEdit ? existing.stars : 5}"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 text-slate-800 font-medium">
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7FB8C9] focus:border-[#7FB8C9] text-slate-800 font-medium">
                 </div>
                 <div class="flex gap-3 pt-2">
                     <button type="button" onclick="document.getElementById('modal-container').innerHTML = ''"
-                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-2xl transition">取消</button>
-                    <button type="submit" class="flex-1 bg-sky-400 hover:bg-sky-500 text-white font-bold py-3 rounded-2xl shadow-sm shadow-sky-200 transition">
+                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-full transition">取消</button>
+                    <button type="submit" class="flex-1 bg-[#7FB8C9] hover:bg-[#6BA8BA] text-white font-bold py-3 rounded-full shadow-sm shadow-black/5 transition">
                         ${isEdit ? '儲存變更' : '新增任務'}
                     </button>
                 </div>
@@ -466,23 +540,23 @@ export class UIRenderer {
     showRewardForm(existing) {
         if (!this.modalContainer) return;
         const isEdit = !!existing;
-        let html = this._modalShell(isEdit ? '✏️' : '🎁', isEdit ? '編輯獎勵' : '新增獎勵', 'text-purple-500');
+        let html = this._modalShell(isEdit ? '✏️' : '🎁', isEdit ? '編輯獎勵' : '新增獎勵', 'text-[#7E67A3]');
         html += `
             <form id="reward-form" class="space-y-4">
                 <div>
                     <label class="block text-sm font-bold text-slate-600 mb-1.5">獎勵內容</label>
                     <input type="text" id="reward-title-input" required placeholder="例如：玩具兌換" value="${isEdit ? escapeHtml(existing.title) : ''}"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400 text-slate-800 font-medium">
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#A78FCB] focus:border-[#A78FCB] text-slate-800 font-medium">
                 </div>
                 <div>
                     <label class="block text-sm font-bold text-slate-600 mb-1.5">需要星星數</label>
                     <input type="number" id="reward-cost-input" required min="1" max="500" value="${isEdit ? existing.cost : 10}"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400 text-slate-800 font-medium">
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#A78FCB] focus:border-[#A78FCB] text-slate-800 font-medium">
                 </div>
                 <div class="flex gap-3 pt-2">
                     <button type="button" onclick="document.getElementById('modal-container').innerHTML = ''"
-                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-2xl transition">取消</button>
-                    <button type="submit" class="flex-1 bg-purple-400 hover:bg-purple-500 text-white font-bold py-3 rounded-2xl shadow-sm shadow-purple-200 transition">
+                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-full transition">取消</button>
+                    <button type="submit" class="flex-1 bg-[#A78FCB] hover:bg-[#9880BC] text-white font-bold py-3 rounded-full shadow-sm shadow-black/5 transition">
                         ${isEdit ? '儲存變更' : '新增獎勵'}
                     </button>
                 </div>
@@ -508,24 +582,24 @@ export class UIRenderer {
     // ---------------- Modal: manual deduct stars ----------------
     showDeductStarsModal(childId, childName, currentStars) {
         if (!this.modalContainer) return;
-        let html = this._modalShell('➖', `手動扣星星：${escapeHtml(childName || '')}`, 'text-amber-600');
+        let html = this._modalShell('➖', `手動扣星星：${escapeHtml(childName || '')}`, 'text-[#C08650]');
         html += `
             <p class="text-sm text-slate-400 -mt-2 mb-2">目前星星：<span class="font-bold text-amber-500">⭐ ${currentStars}</span></p>
             <form id="deduct-stars-form" class="space-y-4">
                 <div>
                     <label class="block text-sm font-bold text-slate-600 mb-1.5">要扣掉幾顆星星？</label>
                     <input type="number" id="deduct-amount-input" required min="1" max="${Math.max(currentStars, 1)}" value="1"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 text-slate-800 font-medium">
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#E7A97A] focus:border-[#E7A97A] text-slate-800 font-medium">
                 </div>
                 <div>
                     <label class="block text-sm font-bold text-slate-600 mb-1.5">原因（選填）</label>
                     <input type="text" id="deduct-reason-input" placeholder="例如：沒有遵守約定"
-                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 text-slate-800 font-medium">
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#E7A97A] focus:border-[#E7A97A] text-slate-800 font-medium">
                 </div>
                 <div class="flex gap-3 pt-2">
                     <button type="button" onclick="document.getElementById('modal-container').innerHTML = ''"
-                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-2xl transition">取消</button>
-                    <button type="submit" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-2xl shadow-sm shadow-amber-200 transition">確認扣除</button>
+                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-full transition">取消</button>
+                    <button type="submit" class="flex-1 bg-[#E7A97A] hover:bg-[#DB9A68] text-white font-bold py-3 rounded-full shadow-sm shadow-black/5 transition">確認扣除</button>
                 </div>
             </form>
         `;

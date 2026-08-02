@@ -1,11 +1,11 @@
 {
-  "name": "星星獎勵屋",
-  "short_name": "星星獎勵屋",
+  "name": "寶貝升級計劃 Baby Upgrade",
+  "short_name": "寶貝升級計劃",
   "description": "隨時隨地幫小孩發放星星獎勵的親子任務 App。",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#FFF6E9",
-  "theme_color": "#FF6B6B",
+  "background_color": "#FBF8F0",
+  "theme_color": "#7FA688",
   "orientation": "portrait",
   "icons": [
     {

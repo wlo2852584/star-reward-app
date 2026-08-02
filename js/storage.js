@@ -1,12 +1,10 @@
 /**
- * StorageManager class for 星星獎勵屋 PWA.
+ * StorageManager class for 寶貝升級計劃 (Baby Upgrade) PWA.
  * Syncs state to Firestore so every device sees the same data in realtime,
  * with Firestore's built-in offline cache covering no-signal usage.
  */
 
 import { subscribeState, pushState } from './firebase-sync.js';
-
-export const KID_COLORS = ['coral', 'sun', 'sky', 'grass', 'grape', 'bubblegum'];
 
 export class StorageManager {
     /**
