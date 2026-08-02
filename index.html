@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>星星獎勵屋</title>
+
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#FF6B6B">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="星星獎勵屋">
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- canvas-confetti via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <!-- Fredoka: rounded, playful typeface commonly used in children's products -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        html, body { font-family: 'Fredoka', 'Noto Sans TC', system-ui, sans-serif; }
+
+        body {
+            background: linear-gradient(180deg, #FFF6E9 0%, #FFEFF6 45%, #EEF6FF 100%);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.85); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .animate-pop-in { animation: popIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+        @keyframes wiggle {
+            0%, 100% { transform: rotate(-4deg); }
+            50% { transform: rotate(4deg); }
+        }
+        .hover-wiggle:active { animation: wiggle 0.3s ease-in-out; }
+
+        ::-webkit-scrollbar { display: none; }
+        * { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="h-full flex flex-col text-slate-800 antialiased">
+
+    <!-- Top Header Bar: candy-stripe gradient -->
+    <header class="sticky top-0 z-30 px-4 pt-4 pb-3 flex items-center justify-between"
+        style="background: linear-gradient(120deg, #FF6B6B 0%, #FFA94D 45%, #F783AC 100%);">
+        <div class="flex items-center gap-2.5">
+            <div class="w-11 h-11 bg-white/25 rounded-2xl flex items-center justify-center text-white shadow-inner backdrop-blur-sm text-2xl">
+                🌟
+            </div>
+            <span class="font-bold text-xl text-white drop-shadow-sm">星星獎勵屋</span>
+        </div>
+        <button onclick="window.dispatchEvent(new CustomEvent('open-add-child-modal'))"
+            class="bg-white/90 hover:bg-white text-rose-500 px-3.5 py-2 rounded-2xl text-sm font-bold transition flex items-center gap-1 shadow-md hover-wiggle">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> 新增小孩
+        </button>
+    </header>
+
+    <!-- Main View Scrollable Container -->
+    <main class="flex-1 overflow-y-auto pb-28 pt-4 px-4 max-w-2xl w-full mx-auto">
+        <section id="dashboard-view" class="view-container space-y-4"></section>
+        <section id="kids-view" class="view-container hidden space-y-4"></section>
+        <section id="tasks-view" class="view-container hidden space-y-4"></section>
+        <section id="rewards-view" class="view-container hidden space-y-4"></section>
+        <section id="history-view" class="view-container hidden space-y-4"></section>
+    </main>
+
+    <!-- Modal Container for Popups -->
+    <div id="modal-container"></div>
+
+    <!-- Mobile-First Bottom Navigation Bar -->
+    <nav class="bg-white border-t border-slate-100 fixed bottom-0 left-0 right-0 z-30 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] px-2 py-2 max-w-2xl mx-auto rounded-t-3xl">
+        <div class="grid grid-cols-5 gap-1">
+            <button data-target="dashboard" class="nav-item flex flex-col items-center justify-center py-1.5 rounded-2xl font-semibold transition">
+                <i data-lucide="layout-dashboard" class="w-5 h-5 mb-1"></i>
+                <span class="text-[11px]">首頁</span>
+            </button>
+            <button data-target="kids" class="nav-item flex flex-col items-center justify-center py-1.5 rounded-2xl font-medium transition">
+                <i data-lucide="users" class="w-5 h-5 mb-1"></i>
+                <span class="text-[11px]">小孩</span>
+            </button>
+            <button data-target="tasks" class="nav-item flex flex-col items-center justify-center py-1.5 rounded-2xl font-medium transition">
+                <i data-lucide="list-todo" class="w-5 h-5 mb-1"></i>
+                <span class="text-[11px]">任務</span>
+            </button>
+            <button data-target="rewards" class="nav-item flex flex-col items-center justify-center py-1.5 rounded-2xl font-medium transition">
+                <i data-lucide="gift" class="w-5 h-5 mb-1"></i>
+                <span class="text-[11px]">獎勵</span>
+            </button>
+            <button data-target="history" class="nav-item flex flex-col items-center justify-center py-1.5 rounded-2xl font-medium transition">
+                <i data-lucide="history" class="w-5 h-5 mb-1"></i>
+                <span class="text-[11px]">紀錄</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- JavaScript ES6 Module Entry Point -->
+    <script type="module" src="./js/app.js"></script>
+</body>
+</html>
