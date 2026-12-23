@@ -40,7 +40,15 @@ const STATE_DOC = doc(db, 'star_reward_app', 'state');
  */
 export function subscribeState(onChange) {
     return onSnapshot(STATE_DOC, (snap) => {
-        onChange(snap.exists() ? snap.data() : null);
+        if (snap.exists()) {
+            onChange(snap.data());
+        } else if (!snap.metadata.fromCache) {
+            // Only treat this as "truly doesn't exist" once we've heard from
+            // the server. A cache-only empty read just means we haven't
+            // synced yet (e.g. app just reopened, network not up) and must
+            // never be used to overwrite real data with the seed defaults.
+            onChange(null);
+        }
     }, (err) => {
         console.error('Firestore sync error:', err);
     });
