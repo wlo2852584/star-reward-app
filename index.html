@@ -69,6 +69,43 @@
 </head>
 <body class="h-full flex flex-col antialiased">
 
+    <!-- Password Lock Screen -->
+    <div id="lock-screen" class="fixed inset-0 z-50 bg-[#F8F8F4] flex items-center justify-center px-6">
+        <form id="lock-form" class="w-full max-w-xs text-center space-y-4">
+            <div class="w-12 h-12 mx-auto bg-[#7BA67A] rounded-xl flex items-center justify-center text-white">
+                <i data-lucide="lock" class="w-6 h-6"></i>
+            </div>
+            <h2 class="text-base font-semibold text-[#2B322C]">請輸入密碼</h2>
+            <input id="lock-input" type="password" inputmode="numeric" autocomplete="off" maxlength="4"
+                class="w-full text-center text-lg tracking-[0.5em] border border-[#E5E8E3] rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-[#7BA67A]">
+            <p id="lock-error" class="text-sm text-red-500 hidden">密碼錯誤，請再試一次</p>
+            <button type="submit" class="w-full bg-[#7BA67A] hover:bg-[#6F8E6D] text-white rounded-xl py-3 font-medium transition">解鎖</button>
+        </form>
+    </div>
+    <script>
+        (function () {
+            var APP_PASSWORD = '0603';
+            var lockScreen = document.getElementById('lock-screen');
+            if (localStorage.getItem('app_unlocked') === 'yes') {
+                lockScreen.remove();
+                return;
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            document.getElementById('lock-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                var input = document.getElementById('lock-input');
+                if (input.value === APP_PASSWORD) {
+                    localStorage.setItem('app_unlocked', 'yes');
+                    lockScreen.remove();
+                } else {
+                    document.getElementById('lock-error').classList.remove('hidden');
+                    input.value = '';
+                    input.focus();
+                }
+            });
+        })();
+    </script>
+
     <!-- Top Header Bar -->
     <header class="sticky top-0 z-30 bg-[#F8F8F4]/95 backdrop-blur-sm px-5 pt-5 pb-3 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
